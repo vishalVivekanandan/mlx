@@ -3432,6 +3432,9 @@ class TestOps(mlx_tests.MLXTestCase):
                             M = top_k_mx.shape[axis or 0]
                             self.assertEqual(M, (kth + N) % N)
 
+        with self.assertRaisesRegex(ValueError, "kth 7 along axis"):
+            mx.partition(mx.arange(5), 7)
+
     def test_argpartition(self):
         x = mx.broadcast_to(mx.array([1, 2, 3]), (2, 3))
         out = mx.argpartition(x, kth=1, axis=0)
