@@ -236,6 +236,14 @@ class TestLinalg(mlx_tests.MLXTestCase):
                             np.allclose(out_np, out_mx, atol=1e-5, rtol=1e-6)
                         )
 
+    def test_matrix_norm_duplicate_axes(self):
+        x = mx.arange(12.0).reshape(3, 4)
+        for ord in (1, -1, float("inf"), -float("inf"), 2, -2, "nuc"):
+            for axis in ((0, 0), (1, -1)):
+                with self.subTest(ord=ord, axis=axis):
+                    with self.assertRaises(ValueError):
+                        mx.linalg.norm(x, ord=ord, axis=axis, stream=mx.cpu)
+
     def test_complex_norm(self):
         for shape in [(3,), (2, 3), (2, 3, 3)]:
             x_np = np.random.uniform(size=shape).astype(

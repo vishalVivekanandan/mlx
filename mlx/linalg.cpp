@@ -112,6 +112,9 @@ inline array matrix_norm(
   auto dtype = at_least_float(a.dtype());
   int row_axis = (axis[0] < 0) ? axis[0] + a.ndim() : axis[0];
   int col_axis = (axis[1] < 0) ? axis[1] + a.ndim() : axis[1];
+  if (row_axis == col_axis) {
+    throw std::invalid_argument("[linalg::norm] Received duplicate axes.");
+  }
   if (ord == -1.0) {
     col_axis -= (!keepdims && col_axis > row_axis && col_axis > 0);
     return astype(
@@ -168,6 +171,9 @@ inline array matrix_norm(
   } else if (ord == "nuc") {
     int row_axis = (axis[0] < 0) ? axis[0] + a.ndim() : axis[0];
     int col_axis = (axis[1] < 0) ? axis[1] + a.ndim() : axis[1];
+    if (row_axis == col_axis) {
+      throw std::invalid_argument("[linalg::norm] Received duplicate axes.");
+    }
     auto a_matrix = (row_axis > col_axis)
         ? moveaxis(moveaxis(a, row_axis, -1, s), col_axis, -1, s)
         : moveaxis(moveaxis(a, col_axis, -1, s), row_axis, -2, s);
