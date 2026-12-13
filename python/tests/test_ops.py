@@ -4890,6 +4890,10 @@ class TestOps(mlx_tests.MLXTestCase):
             expected[i : i + 2, j : j + 2] = update
             self.assertTrue(mx.array_equal(out, expected))
 
+        # Negative slice sizes are invalid
+        with self.assertRaises(ValueError):
+            mx.slice(mx.arange(5), mx.array([1]), [0], [-2])
+
     def test_broadcast_arrays(self):
         a = mx.array(1)
         b = mx.array(1.0)

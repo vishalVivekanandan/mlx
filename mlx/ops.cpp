@@ -867,7 +867,7 @@ array slice(
     throw std::invalid_argument(msg.str());
   }
   for (int i = 0; i < a.ndim(); ++i) {
-    if (slice_size[i] > a.shape(i)) {
+    if (slice_size[i] < 0 || slice_size[i] > a.shape(i)) {
       std::ostringstream msg;
       msg << "[slice] Invalid slice size " << slice_size
           << " for array with shape " << a.shape() << ".";
