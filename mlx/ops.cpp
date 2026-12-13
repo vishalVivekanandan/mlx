@@ -1276,11 +1276,10 @@ array concatenate(
     throw std::invalid_argument(
         "[concatenate] No arrays provided for concatenation");
   }
+  auto ax = normalize_axis_index(axis, arrays[0].ndim(), "[concatenate] ");
   if (arrays.size() == 1) {
     return arrays[0];
   }
-
-  auto ax = normalize_axis_index(axis, arrays[0].ndim(), "[concatenate] ");
 
   auto throw_invalid_shapes = [&]() {
     std::ostringstream msg;

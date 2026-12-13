@@ -2611,6 +2611,14 @@ class TestOps(mlx_tests.MLXTestCase):
         out = mx.concatenate([a, b], axis=1)
         self.assertTrue(mx.array_equal(out, b))
 
+        # The axis is validated even for a single array
+        a = mx.zeros((2, 3))
+        with self.assertRaises(IndexError):
+            mx.concatenate([a], axis=2)
+        with self.assertRaises(IndexError):
+            mx.concatenate([a], axis=-3)
+        self.assertEqual(mx.concatenate([a], axis=-1).shape, (2, 3))
+
     def test_concatenate_large_offsets(self):
         # Row 2**27 of the output starts at offset 2**31
         rows = 2**27 + 1
