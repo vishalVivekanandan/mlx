@@ -1540,6 +1540,11 @@ array edge_pad(
 
   for (size_t i = 0; i < axes.size(); i++) {
     int ax = normalize_axis_index(axes[i], a.ndim(), "[pad] ");
+    if (a.shape(ax) == 0 && (low_pad_size[i] > 0 || high_pad_size[i] > 0)) {
+      std::ostringstream msg;
+      msg << "[pad] Cannot pad empty axis " << ax << " using mode 'edge'.";
+      throw std::invalid_argument(msg.str());
+    }
     if (low_pad_size[i] > 0) {
       Shape starts(a.ndim(), 0);
       starts[ax] = low_pad_size[i];

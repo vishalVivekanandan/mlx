@@ -2830,6 +2830,13 @@ class TestOps(mlx_tests.MLXTestCase):
             # A zero-width pad on the empty axis stays allowed
             out = mx.pad(mx.zeros((0, 3)), [(0, 0), (2, 1)], mode=mode)
             self.assertEqual(out.shape, (0, 6))
+        with self.assertRaises(ValueError):
+            mx.pad(mx.array([]), 2, mode="edge")
+        with self.assertRaises(ValueError):
+            mx.pad(mx.zeros((0, 3)), [(1, 1), (0, 0)], mode="edge")
+        # A zero-width pad on the empty axis stays allowed
+        out = mx.pad(mx.zeros((0, 3)), [(0, 0), (2, 1)], mode="edge")
+        self.assertEqual(out.shape, (0, 6))
 
     def test_as_strided(self):
         x_npy = np.random.randn(128).astype(np.float32)
