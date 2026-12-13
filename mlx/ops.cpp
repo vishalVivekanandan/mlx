@@ -718,6 +718,10 @@ normalize_slice(const Shape& shape, Shape& start, Shape& stop, Shape& strides) {
     //  the number of elements in the corresponding dimension. Negative
     //  k makes stepping go towards smaller indices
 
+    if (strides[i] == 0) {
+      throw std::invalid_argument("[slice] Slice step cannot be zero.");
+    }
+
     auto n = shape[i];
     auto s = start[i];
     s = s < 0 ? s + n : s;

@@ -1983,6 +1983,13 @@ class TestArray(mlx_tests.MLXTestCase):
             z = y.at[:16, :].add(x)
             self.assertTrue(mx.allclose(z[:16, :] - x, mx.zeros_like(x)))
 
+    def test_slice_zero_step(self):
+        a = mx.arange(5)
+        with self.assertRaises(ValueError):
+            a[::0]
+        with self.assertRaises(ValueError):
+            a[::0] = 1
+
     def test_slice_negative_step(self):
         a_np = np.arange(20)
         a_mx = mx.array(a_np)
