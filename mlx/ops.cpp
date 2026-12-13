@@ -943,9 +943,17 @@ array slice_update(
     StreamOrDevice s /* = {} */) {
   normalize_dynamic_slice_inputs(src, start, axes, "[slice_update]");
 
+  if (update.ndim() > src.ndim()) {
+    std::ostringstream msg;
+    msg << "[slice_update] Update with " << update.ndim()
+        << " dimensions cannot be placed in an array with " << src.ndim()
+        << " dimensions.";
+    throw std::invalid_argument(msg.str());
+  }
+
   // Broadcast update with unspecified axes
   auto up_shape = update.shape();
-  auto dim_diff = std::max(src.ndim() - update.ndim(), size_t(0));
+  auto dim_diff = src.ndim() - update.ndim();
   up_shape.insert(
       up_shape.begin(), src.shape().begin(), src.shape().begin() + dim_diff);
   for (int d = dim_diff; d < src.ndim(); ++d) {

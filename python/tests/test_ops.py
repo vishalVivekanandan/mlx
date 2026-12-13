@@ -4890,6 +4890,12 @@ class TestOps(mlx_tests.MLXTestCase):
             expected[i : i + 2, j : j + 2] = update
             self.assertTrue(mx.array_equal(out, expected))
 
+        # An update with more dimensions than the source is an error
+        with self.assertRaises(ValueError):
+            mx.slice_update(mx.zeros((4, 3)), mx.ones((1, 1, 3)), mx.array([0]), [0])
+        with self.assertRaises(ValueError):
+            mx.slice_update(mx.zeros((4,)), mx.ones((1, 2)), mx.array([0]), [0])
+
     def test_broadcast_arrays(self):
         a = mx.array(1)
         b = mx.array(1.0)
