@@ -281,7 +281,7 @@ array linspace(
     throw std::invalid_argument(msg.str());
   }
   if (num == 1) {
-    return astype(array({start}), dtype, s);
+    return array({start}, dtype);
   }
   auto inner_type = dtype == float64 ? float64 : float32;
   // Without the endpoint the samples are spaced so that `stop` would be the

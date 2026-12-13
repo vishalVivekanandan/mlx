@@ -4028,6 +4028,11 @@ class TestOps(mlx_tests.MLXTestCase):
         expected = mx.array(np.linspace(1, 10, 1))
         self.assertEqualArray(d, expected)
 
+        # num equal to 1 keeps float64 precision
+        d = mx.linspace(1.1, 2.0, 1, dtype=mx.float64, stream=mx.cpu)
+        self.assertEqual(d.dtype, mx.float64)
+        self.assertEqual(d.item(), 1.1)
+
         # Ensure that the start and stop are always the ones provided
         ranges = mx.random.normal((16, 2)).tolist()
         nums = (2 + mx.random.uniform(shape=(16,)) * 10).astype(mx.uint32).tolist()
