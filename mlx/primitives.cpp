@@ -4993,17 +4993,23 @@ std::vector<array> MaskedScatter::vjp(
     if (arg == 0) {
       vjps.push_back(where(mask_b, zeros_like(cotan, s), cotan, s));
     } else if (arg == 2) {
-      const array mask_flat = flatten(mask_b, s);
-      const array cotan_flat = flatten(cotan, s);
-
-      const array idx_src =
-          cumsum(astype(mask_flat, int32, s), 0, false, false, s);
-      const array cotan_src =
-          where(mask_flat, cotan_flat, array(0, cotan_flat.dtype()), s);
-
-      array gsrc_flat =
-          zeros({static_cast<int>(src.size())}, cotan_src.dtype(), s);
+      array gsrc_flat = zeros({static_cast<int>(src.size())}, cotan.dtype(), s);
       if (src.size() > 0) {
+        // Each batch (axis 0) reads its own part of src from the start
+        const int batch = mask_b.shape(0);
+        const int mask_size = mask_b.size() / batch;
+        const int src_size = src.size() / batch;
+        const array mask_flat = reshape(mask_b, {batch, mask_size}, s);
+        array idx_src = cumsum(astype(mask_flat, int32, s), 1, false, false, s);
+        // Keep the index in bounds for elements that do not read src
+        const array used =
+            logical_and(mask_flat, less(idx_src, array(src_size, int32), s), s);
+        const array offsets =
+            reshape(arange(0, batch * src_size, src_size, s), {batch, 1}, s);
+        idx_src = flatten(
+            where(used, add(idx_src, offsets, s), array(0, int32), s), s);
+        const array cotan_src = where(
+            flatten(used, s), flatten(cotan, s), array(0, cotan.dtype()), s);
         const array cotan_updates =
             reshape(cotan_src, {static_cast<int>(idx_src.size()), 1}, s);
         gsrc_flat = scatter_add(gsrc_flat, idx_src, cotan_updates, 0, s);

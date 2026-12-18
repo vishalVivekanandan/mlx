@@ -756,6 +756,40 @@ class TestAutograd(mlx_tests.MLXTestCase):
         self.assertTrue(mx.allclose(vjps[0], mx.array([4.0, 5.0, 6.0, 7.0])))
         self.assertTrue(mx.allclose(vjps[1], mx.array([5.0, 7.0])))
 
+    def test_masked_scatter_vmap_vjp(self):
+        def fun(a, mask, src):
+            a[mask] = src
+            return a
+
+        # The rows use different numbers of source values
+        mask = mx.array([[True, False, False], [True, True, False]])
+
+        for shape in [(2, 3), (2, 3, 2)]:
+            a = mx.zeros(shape)
+            src = mx.random.normal(shape)
+            cotan = mx.random.normal(shape)
+
+            def vmap_fun(src):
+                return mx.vmap(fun)(a, mask, src)
+
+            def loop_fun(src):
+                return mx.stack([fun(a[i], mask[i], src[i]) for i in range(2)])
+
+            _, (out,) = mx.vjp(vmap_fun, [src], [cotan])
+            _, (expected,) = mx.vjp(loop_fun, [src], [cotan])
+            self.assertTrue(mx.array_equal(out, expected))
+
+        # Shared source
+        _, (out,) = mx.vjp(
+            lambda s: mx.vmap(fun, in_axes=(0, 0, None))(a, mask, s), [src[0]], [cotan]
+        )
+        _, (expected,) = mx.vjp(
+            lambda s: mx.stack([fun(a[i], mask[i], s) for i in range(2)]),
+            [src[0]],
+            [cotan],
+        )
+        self.assertTrue(mx.allclose(out, expected))
+
     def test_scatter_max_vjp(self):
         def fun(src, updates):
             x = src.at[mx.array([1, 3])].maximum(updates)
