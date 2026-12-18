@@ -879,12 +879,15 @@ std::pair<std::vector<array>, std::vector<int>> BitwiseBinary::vmap(
     const std::vector<array>& inputs,
     const std::vector<int>& axes) {
   auto [a, b, to_ax] = vmap_binary_op(inputs, axes, stream());
+  auto in = broadcast_arrays({a, b}, stream());
+  auto shape = in[0].shape();
+  auto dtype = in[0].dtype();
   return {
       {array(
-          a.shape(),
-          a.dtype(),
+          std::move(shape),
+          dtype,
           std::make_shared<BitwiseBinary>(stream(), op_),
-          {a, b})},
+          std::move(in))},
       {to_ax}};
 }
 

@@ -114,6 +114,23 @@ class TestVmap(mlx_tests.MLXTestCase):
                 out = mx.vmap(op, in_axes=(0, 1), out_axes=1)(x, y)
                 self.assertTrue(mx.array_equal(out, op(x, y.T).T))
 
+    def test_vmap_bitwise(self):
+        ops = ["bitwise_and", "bitwise_or", "bitwise_xor", "left_shift", "right_shift"]
+        x = mx.array([[1, 2], [3, 4], [5, 6]])
+        y = mx.array([[7, 3], [1, 0], [2, 5]])
+        for opname in ops:
+            with self.subTest(op=opname):
+                op = getattr(mx, opname)
+                out = mx.vmap(op)(x, y)
+                self.assertTrue(mx.array_equal(out, op(x, y)))
+
+                # Only one input is batched
+                out = mx.vmap(op, in_axes=(0, None))(x, y[0])
+                self.assertTrue(mx.array_equal(out, op(x, y[0])))
+
+                out = mx.vmap(op, in_axes=(None, 0))(x[0], y)
+                self.assertTrue(mx.array_equal(out, op(x[0], y)))
+
     def test_tree(self):
         def my_fun(tree):
             return (tree["a"] + tree["b"][0]) * tree["b"][1]
