@@ -794,6 +794,23 @@ class TestOps(mlx_tests.MLXTestCase):
                 [-4.0, -4.0, -2.0, -2.0, -0.0, 0.0, 2.0, 2.0, 4.0, 4.0],
             )
 
+    def test_round_decimals_precision(self):
+        np.random.seed(0)
+        x = np.random.uniform(-1000, 1000, size=(1000,))
+        for decimals in (2, 1, -1):
+            with self.subTest(decimals=decimals):
+                out = mx.round(mx.array(x, mx.float64), decimals, stream=mx.cpu)
+                self.assertEqual(out.tolist(), np.round(x, decimals).tolist())
+
+                y = x.astype(np.float32)
+                out = mx.round(mx.array(y), decimals)
+                self.assertEqual(out.tolist(), np.round(y, decimals).tolist())
+
+        # Ties go to the even value
+        x = mx.array([5, 15, 25, 35, 45], mx.float64)
+        out = mx.round(x, -1, stream=mx.cpu)
+        self.assertEqual(out.tolist(), [0, 20, 20, 40, 40])
+
     def test_transpose_noargs(self):
         x = mx.array([[0, 1, 1], [1, 0, 0]])
 

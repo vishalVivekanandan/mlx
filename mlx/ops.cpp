@@ -3727,10 +3727,11 @@ array round(const array& a, int decimals, StreamOrDevice s /* = {} */) {
   }
 
   auto dtype = at_least_float(a.dtype());
-  float scale = std::pow(10, decimals);
-  auto result = multiply(a, array(scale, dtype), s);
+  // Negative powers of 10 are not exact, so divide by the positive power
+  auto scale = array(std::pow(10.0, std::abs(decimals)), dtype);
+  auto result = decimals > 0 ? multiply(a, scale, s) : divide(a, scale, s);
   result = round(result, 0, s);
-  result = multiply(result, array(1 / scale, dtype), s);
+  result = decimals > 0 ? divide(result, scale, s) : multiply(result, scale, s);
 
   return astype(result, a.dtype(), s);
 }
