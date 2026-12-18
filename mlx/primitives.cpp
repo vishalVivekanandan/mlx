@@ -949,13 +949,15 @@ std::pair<std::vector<array>, std::vector<int>> Broadcast::vmap(
     const std::vector<int>& axes) {
   auto ax = axes[0];
   auto& in = inputs[0];
+  // The primitive can be shared, so do not change shape_.
+  auto shape = shape_;
   if (ax >= 0) {
-    int diff = shape_.size() - in.ndim() + 1;
+    int diff = shape.size() - in.ndim() + 1;
     assert(diff >= 0);
-    shape_.insert(shape_.begin() + ax + diff, in.shape(ax));
+    shape.insert(shape.begin() + ax + diff, in.shape(ax));
     ax += diff;
   }
-  return {{broadcast_to(in, shape_, stream())}, {ax}};
+  return {{broadcast_to(in, shape, stream())}, {ax}};
 }
 
 bool Broadcast::is_equivalent(const Primitive& other) const {
@@ -4150,9 +4152,11 @@ std::pair<std::vector<array>, std::vector<int>> Reshape::vmap(
     reorder.insert(reorder.begin(), ax);
     // Insert the vmap dim into the shape at the beginning.
     auto out = transpose(in, reorder, stream());
-    shape_.insert(shape_.begin(), in.shape()[ax]);
+    // The primitive can be shared, so do not change shape_.
+    auto shape = shape_;
+    shape.insert(shape.begin(), in.shape()[ax]);
     // Reshape the transposed input to the new shape.
-    return {{reshape(out, shape_, stream())}, {0}};
+    return {{reshape(out, std::move(shape), stream())}, {0}};
   } else {
     return {{reshape(in, shape_, stream())}, {ax}};
   }
@@ -6464,15 +6468,17 @@ std::pair<std::vector<array>, std::vector<int>> Transpose::vmap(
   assert(inputs.size() == 1);
   assert(axes.size() == 1);
   auto vdim = axes[0];
+  // The primitive can be shared, so do not change axes_.
+  auto perm = axes_;
   if (vdim >= 0) {
-    for (auto& dim : axes_) {
+    for (auto& dim : perm) {
       if (dim >= vdim) {
         dim++;
       }
     }
-    axes_.insert(axes_.begin() + vdim, vdim);
+    perm.insert(perm.begin() + vdim, vdim);
   }
-  return {{transpose(inputs[0], axes_, stream())}, {vdim}};
+  return {{transpose(inputs[0], std::move(perm), stream())}, {vdim}};
 }
 
 bool Transpose::is_equivalent(const Primitive& other) const {

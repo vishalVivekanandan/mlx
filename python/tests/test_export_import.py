@@ -766,6 +766,23 @@ class TestExportImport(mlx_tests.MLXTestCase):
         imported = mx.import_function(path)
         self.assertTrue(mx.array_equal(imported(x, y, z)[0], fun(x, y, z)))
 
+    def test_vmap_imported_function_twice(self):
+        path = os.path.join(self.test_dir, "fn.mlxfn")
+        x = mx.arange(30.0).reshape(5, 2, 3)
+        funs = [
+            lambda x: mx.transpose(x),
+            lambda x: mx.reshape(x, (3, 2)),
+            lambda x: mx.broadcast_to(x, (4, 2, 3)),
+        ]
+        for fun in funs:
+            mx.export_function(path, fun, x[0])
+            imported = mx.import_function(path)
+            expected = mx.stack([fun(xi) for xi in x])
+            for _ in range(2):
+                out = mx.vmap(lambda x: imported(x)[0])(x)
+                self.assertTrue(mx.array_equal(out, expected))
+            self.assertTrue(mx.array_equal(imported(x[0])[0], expected[0]))
+
     def test_export_matmul_shapeless_mid_dim(self):
         path = os.path.join(self.test_dir, "matmul_shapeless.mlxfn")
 
