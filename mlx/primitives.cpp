@@ -2198,7 +2198,7 @@ std::pair<std::vector<array>, std::vector<int>> ExpandDims::vmap(
   auto ax = axes[0];
   auto expand_axes = axes_;
   for (auto& s : expand_axes) {
-    if (s >= axes[0]) {
+    if (s >= ax) {
       s++;
     } else {
       ax++;

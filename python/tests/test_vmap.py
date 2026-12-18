@@ -917,6 +917,15 @@ class TestVmap(mlx_tests.MLXTestCase):
         self.assertEqual(mx.vmap(fun, in_axes=(1,))(x).shape, (3, 8))
         self.assertEqual(mx.vmap(fun, in_axes=(2,))(x).shape, (4, 6))
 
+    def test_vmap_expand_dims(self):
+        x = mx.arange(24).reshape(2, 3, 4)
+        for in_axis in range(3):
+            slices = [mx.take(x, i, axis=in_axis) for i in range(x.shape[in_axis])]
+            for axes in [0, 2, (0, 1), (0, 2), (1, 3), (0, 1, 2), (0, 2, 4)]:
+                out = mx.vmap(lambda x: mx.expand_dims(x, axes), in_axes=in_axis)(x)
+                expected = mx.stack([mx.expand_dims(s, axes) for s in slices])
+                self.assertTrue(mx.array_equal(out, expected))
+
     def test_vmap_conv(self):
         # vmap input only
         x = mx.random.uniform(shape=(2, 2, 5, 4))
