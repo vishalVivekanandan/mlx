@@ -672,6 +672,20 @@ class TestVmap(mlx_tests.MLXTestCase):
         expected = mx.array([[2.0, 3.0, 4.0], [2.0, 3.0, 4.0]])
         self.assertTrue(mx.allclose(out, expected))
 
+    def test_vmap_scatter_small_index_dtype(self):
+        # The batch can be larger than the index dtype can hold
+        for dtype, batch in [(mx.uint8, 300), (mx.int8, 300), (mx.int16, 33000)]:
+            idx = mx.arange(batch).reshape(-1, 1) % 2
+            upd = mx.arange(batch, dtype=mx.float32).reshape(-1, 1)
+            x = mx.zeros((batch, 2))
+            for fun in (
+                lambda x, i, u: x.at[i].add(u),
+                lambda x, i, u: x.at[i].maximum(u),
+            ):
+                out = mx.vmap(fun)(x, idx.astype(dtype), upd)
+                expected = mx.where(mx.arange(2) == idx, upd, 0.0)
+                self.assertTrue(mx.array_equal(out, expected))
+
     def test_vmap_scatter_higher_rank(self):
         # The vmap axis becomes an extra scattered source axis, so the
         # singleton added to the updates has to land at that axis rather than

@@ -4823,6 +4823,13 @@ std::pair<std::vector<array>, std::vector<int>> Scatter::vmap(
       }
     }
 
+    // Small index types may not hold the vmap indices
+    if (size_of(inputs[1].dtype()) < size_of(int32)) {
+      for (int i = 1; i < inputs.size() - 1; ++i) {
+        inputs[i] = astype(inputs[i], int32, stream());
+      }
+    }
+
     auto vmap_inds = arange(vmap_size, inputs[1].dtype(), stream());
     auto vmap_inds_shape = Shape(inputs[1].ndim(), 1);
     vmap_inds_shape[0] = vmap_inds.size();
