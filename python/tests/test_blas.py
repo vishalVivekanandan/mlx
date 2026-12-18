@@ -1310,6 +1310,30 @@ class TestBlas(mlx_tests.MLXTestCase):
         expected = ref_block_masked_mm(a, b, 32, out_mask)
         self.assertTrue(mx.allclose(out, expected, atol=1e-5))
 
+    def test_block_masked_matmul_out_mask_vjp(self):
+        def expand(mask, M, N):
+            return mx.repeat(mx.repeat(mask, 32, 0), 32, 1)[:M, :N]
+
+        # The second shape needs padding
+        for M, N, K in [(64, 64, 32), (50, 40, 33)]:
+            a = mx.random.normal((M, K))
+            b = mx.random.normal((K, N))
+            cotan = mx.random.normal((M, N))
+            out_mask = mx.array([[2.0, 3.0], [0.5, 0.0]])
+            lhs_mask = mx.full((2, (K + 31) // 32), 2.0)
+            rhs_mask = mx.full(((K + 31) // 32, 2), 3.0)
+
+            for masks, scale in [((), 1.0), ((lhs_mask, rhs_mask), 6.0)]:
+                _, (out,) = mx.vjp(
+                    lambda m: mx.block_masked_mm(a, b, 32, m, *masks),
+                    [out_mask],
+                    [cotan],
+                )
+                _, (expected,) = mx.vjp(
+                    lambda m: scale * (a @ b) * expand(m, M, N), [out_mask], [cotan]
+                )
+                self.assertTrue(mx.allclose(out, expected, rtol=1e-4, atol=1e-3))
+
     def test_gather_matmul(self):
         def np_gather_mm(a, b, lhs_indices=None, rhs_indices=None):
             a = a.reshape((-1, a.shape[-2], a.shape[-1]))

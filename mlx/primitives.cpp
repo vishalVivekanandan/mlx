@@ -6279,7 +6279,7 @@ std::vector<array> BlockMaskedMM::vjp(
           primals[0],
           primals[1],
           block_size_,
-          primals[2],
+          std::nullopt,
           lhs_mask,
           rhs_mask,
           stream());
