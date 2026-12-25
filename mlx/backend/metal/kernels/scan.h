@@ -298,11 +298,11 @@ template <
     if (reverse) {
       if ((offset + N_READS) < axis_size) {
         load_unsafe<T, U, N_READS, reverse>(
-            values, in + axis_size - offset - N_READS);
+            values, in + (axis_size - offset - N_READS));
       } else {
         load_safe<T, U, N_READS, reverse>(
             values,
-            in + axis_size - offset - N_READS,
+            in + (axis_size - offset - N_READS),
             offset,
             axis_size,
             Op::init);
@@ -354,10 +354,10 @@ template <
       if (inclusive) {
         if ((offset + N_READS) < axis_size) {
           write_unsafe<U, N_READS, reverse>(
-              values, out + axis_size - offset - N_READS);
+              values, out + (axis_size - offset - N_READS));
         } else {
           write_safe<U, N_READS, reverse>(
-              values, out + axis_size - offset - N_READS, offset, axis_size);
+              values, out + (axis_size - offset - N_READS), offset, axis_size);
         }
       } else {
         if (lid.x == 0) {
@@ -365,11 +365,11 @@ template <
         }
         if ((offset + N_READS) < block_end) {
           write_unsafe<U, N_READS, reverse>(
-              values, out + axis_size - offset - 1 - N_READS);
+              values, out + (axis_size - offset - 1 - N_READS));
         } else {
           write_safe<U, N_READS, reverse>(
               values,
-              out + axis_size - offset - 1 - N_READS,
+              out + (axis_size - offset - 1 - N_READS),
               offset + 1,
               block_end);
         }

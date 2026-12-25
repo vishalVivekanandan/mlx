@@ -3168,6 +3168,33 @@ class TestOps(mlx_tests.MLXTestCase):
         a = mx.array(a_np)[::2]
         self.assertTrue(np.array_equal(mx.cumsum(a), np.cumsum(a_np[::2])))
 
+    def test_reverse_scan_one_byte_types(self):
+        np.random.seed(0)
+        ops = {
+            "cumsum": lambda x, dt: np.cumsum(x, dtype=dt),
+            "cumprod": lambda x, dt: np.cumprod(x, dtype=dt),
+            "cummax": lambda x, dt: np.maximum.accumulate(x).astype(dt),
+            "cummin": lambda x, dt: np.minimum.accumulate(x).astype(dt),
+        }
+        for dtype in (np.bool_, np.int8, np.uint8):
+            for n in (8, 33, 1025, 4100):
+                a_np = (np.random.randint(0, 3, n) != 0).astype(dtype)
+                a = mx.array(a_np)
+                for op, npop in ops.items():
+                    with self.subTest(dtype=dtype, n=n, op=op):
+                        out = getattr(mx, op)(a, reverse=True)
+                        out_dt = (
+                            np.int32 if op == "cumsum" and dtype == np.bool_ else dtype
+                        )
+                        expected = npop(a_np[::-1], out_dt)[::-1]
+                        self.assertTrue(np.array_equal(out, expected))
+                with self.subTest(dtype=dtype, n=n, op="cumsum exclusive"):
+                    out = mx.cumsum(a, reverse=True, inclusive=False)
+                    out_dt = np.int32 if dtype == np.bool_ else dtype
+                    x = a_np[::-1].astype(out_dt)
+                    expected = (np.cumsum(x, dtype=out_dt) - x)[::-1]
+                    self.assertTrue(np.array_equal(out, expected))
+
     def test_exclusive_scan_in_place(self):
         # Non-contiguous inputs are scanned in place, over more than one block.
         for shape, axis in (((2, 10000), 1), ((34, 16), 0)):
