@@ -1,6 +1,7 @@
 // Copyright © 2023-2024 Apple Inc.
 
 #include <nanobind/stl/vector.h>
+#include <algorithm>
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
@@ -161,16 +162,25 @@ class PyFileReader : public mx::io::Reader {
   }
 
  private:
-  void _read(char* data, size_t n) {
-    nb::object memview =
-        nb::steal<nb::object>(PyMemoryView_FromMemory(data, n, PyBUF_WRITE));
-    if (!memview.is_valid()) {
-      throw std::runtime_error("[load] Failed to create memoryview for read");
-    }
-    nb::object bytes_read = readinto_func_(memview);
+  // Read in chunks. A zip member makes a temporary copy of all the bytes
+  // that readinto asks for, and readinto can return fewer bytes.
+  static constexpr size_t max_read_size = 8 << 20;
 
-    if (bytes_read.is_none() || nb::cast<size_t>(bytes_read) < n) {
-      throw std::runtime_error("[load] Failed to read from python stream");
+  void _read(char* data, size_t n) {
+    while (n > 0) {
+      size_t size = std::min(n, max_read_size);
+      nb::object memview = nb::steal<nb::object>(
+          PyMemoryView_FromMemory(data, size, PyBUF_WRITE));
+      if (!memview.is_valid()) {
+        throw std::runtime_error("[load] Failed to create memoryview for read");
+      }
+      nb::object bytes_read = readinto_func_(memview);
+      size_t count = bytes_read.is_none() ? 0 : nb::cast<size_t>(bytes_read);
+      if (count == 0 || count > size) {
+        throw std::runtime_error("[load] Failed to read from python stream");
+      }
+      data += count;
+      n -= count;
     }
   }
 

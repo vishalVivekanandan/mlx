@@ -1,5 +1,6 @@
 # Copyright © 2023 Apple Inc.
 
+import io
 import json
 import os
 import platform
@@ -131,6 +132,26 @@ class TestLoad(mlx_tests.MLXTestCase):
                 write_npy(save_file, shape)
                 with self.assertRaises(RuntimeError):
                     mx.load(save_file, stream=mx.cpu)
+
+    def test_load_from_short_reads(self):
+        # readinto can return fewer bytes than asked for
+        class ShortReader(io.BytesIO):
+            def readinto(self, b):
+                return super().readinto(memoryview(b)[:1000])
+
+        expected = mx.arange(10000, dtype=mx.float32)
+        for fmt in ["npy", "safetensors"]:
+            with self.subTest(format=fmt):
+                save_file = os.path.join(self.test_dir, f"short_reads.{fmt}")
+                if fmt == "npy":
+                    mx.save(save_file, expected)
+                else:
+                    mx.save_safetensors(save_file, {"a": expected})
+                with open(save_file, "rb") as f:
+                    out = mx.load(ShortReader(f.read()), format=fmt)
+                if fmt == "safetensors":
+                    out = out["a"]
+                self.assertTrue(mx.array_equal(out, expected))
 
     def test_async_load_npy_read_error_across_streams(self):
         save_file = os.path.join(self.test_dir, "truncated_async.npy")
