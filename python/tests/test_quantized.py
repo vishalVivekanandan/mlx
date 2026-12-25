@@ -1448,6 +1448,42 @@ class TestQuantized(mlx_tests.MLXTestCase):
             self.assertEqual(y_q.shape, y_hat.shape)
             self.assertLess((y_q - y_hat).abs().max(), tol)
 
+        # A batched w broadcasts against a 1D or 2D x
+        w = mx.random.normal(shape=(3, 256, 256), key=k2)
+        w_q, scales, biases = mx.quantize(w, group_size, bits)
+        w_hat = mx.dequantize(w_q, scales, biases, group_size, bits)
+        for s, transpose in product([(256,), (5, 256)], [True, False]):
+            with self.subTest(shape=s, transpose=transpose):
+                x = mx.random.normal(shape=s, key=k1)
+                w_t = mx.swapaxes(w_hat, -1, -2) if transpose else w_hat
+                y_hat = x @ w_t
+                y_q = mx.quantized_matmul(
+                    x, w_q, scales, biases, transpose, group_size, bits
+                )
+                self.assertEqual(y_q.shape, y_hat.shape)
+                self.assertLess((y_q - y_hat).abs().max(), tol)
+                y_q = mx.gather_qmm(
+                    x,
+                    w_q,
+                    scales,
+                    biases,
+                    transpose=transpose,
+                    group_size=group_size,
+                    bits=bits,
+                )
+                self.assertEqual(y_q.shape, y_hat.shape)
+                self.assertLess((y_q - y_hat).abs().max(), tol)
+
+                def f(x):
+                    return mx.quantized_matmul(
+                        x, w_q, scales, biases, transpose, group_size, bits
+                    ).sum()
+
+                dx = mx.grad(f)(x)
+                dx_hat = mx.grad(lambda x: (x @ w_t).sum())(x)
+                # Each element of dx is a sum of 256 * 3 values
+                self.assertLess((dx - dx_hat).abs().max(), tol * 10)
+
     def test_qmv(self):
         key = mx.random.key(0)
         k1, k2 = mx.random.split(key)

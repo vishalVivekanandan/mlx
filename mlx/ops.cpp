@@ -5160,7 +5160,12 @@ array quantized_matmul(
     inputs = {x, w, scales};
   }
 
-  if (x.ndim() > 2 && w.ndim() > 2) {
+  // Broadcast x against a batched w. Make a 1D x a row first, as in matmul.
+  bool x_is_vector = x.ndim() == 1 && w.ndim() > 2;
+  if (x_is_vector) {
+    inputs[0] = expand_dims(inputs[0], 0, s);
+  }
+  if (w.ndim() > 2) {
     inputs = broadcast_arrays(inputs, {-2, -1}, s);
   }
   if (global_scale.has_value()) {
@@ -5168,12 +5173,16 @@ array quantized_matmul(
   }
   auto out_shape = inputs[0].shape();
   out_shape.back() = w_outer_dims;
-  return array(
+  auto out = array(
       std::move(out_shape),
       dtype,
       std::make_shared<QuantizedMatmul>(
           to_stream(s), group_size, bits, qmode, transpose),
       std::move(inputs));
+  if (x_is_vector) {
+    out = squeeze(out, -2, s);
+  }
+  return out;
 }
 
 void validate_qqmm_mode(std::string_view tag, QuantizationMode qmode) {
