@@ -131,7 +131,15 @@ void validate_quantized_input(
     throw std::invalid_argument(msg.str());
   }
 
-  if (!std::equal(
+  if (w.ndim() < 2) {
+    std::ostringstream msg;
+    msg << "[" << tag << "] The weight matrix must have at least 2 dimension "
+        << "but it has only " << w.ndim() << ".";
+    throw std::invalid_argument(msg.str());
+  }
+
+  if (scales.ndim() != w.ndim() ||
+      !std::equal(
           w.shape().begin(), w.shape().end() - 2, scales.shape().begin())) {
     std::ostringstream msg;
     msg << "[" << tag
@@ -155,7 +163,8 @@ void validate_quantized_input(
       throw std::invalid_argument(msg.str());
     }
   } else {
-    if (w.shape(-1) * 32 / bits != scales.shape(-1) * group_size) {
+    if (scales.shape(-2) != w.shape(-2) ||
+        w.shape(-1) * 32 / bits != scales.shape(-1) * group_size) {
       std::ostringstream msg;
       msg << "[" << tag << "] The shapes of the weight and scales are "
           << "incompatible based on bits and group_size. w.shape() == "

@@ -2222,6 +2222,37 @@ class TestQuantized(mlx_tests.MLXTestCase):
         y = mx.quantized_matmul(x, w_q, scales, biases, True)
         mx.eval(y)
 
+    def test_qmm_scales_shape_mismatch(self):
+        x = mx.random.normal(shape=(4, 128))
+        w = mx.random.normal(shape=(3, 64, 128))
+
+        def bad_scales(s):
+            return [s[:, :1], mx.concatenate([s, s[:, :1]], axis=1), s[None], s[0]]
+
+        w_q, scales, biases = mx.quantize(w)
+        for s, b in zip(bad_scales(scales), bad_scales(biases)):
+            with self.subTest(mode="affine", shape=s.shape):
+                with self.assertRaises(ValueError):
+                    mx.quantized_matmul(x, w_q, s, b)
+                with self.assertRaises(ValueError):
+                    mx.gather_qmm(x, w_q, s, b, rhs_indices=mx.array([1]))
+
+        for mode in ["mxfp4", "nvfp4", "mxfp8"]:
+            w_q, scales = mx.quantize(w, mode=mode)
+            for s in bad_scales(scales):
+                with self.subTest(mode=mode, shape=s.shape):
+                    with self.assertRaises(ValueError):
+                        mx.quantized_matmul(x, w_q, s, mode=mode)
+                    with self.assertRaises(ValueError):
+                        mx.gather_qmm(x, w_q, s, rhs_indices=mx.array([1]), mode=mode)
+                    with self.assertRaises(ValueError):
+                        mx.qqmm(x, w_q[0], s[0], mode_x=mode)
+
+        # A 1D weight does not have rows
+        w_q, scales = mx.quantize(w[0], mode="mxfp4")
+        with self.assertRaises(ValueError):
+            mx.qqmm(x, w_q[0], scales, mode_x="mxfp4")
+
     def test_small_matrix(self):
         tol = 3e-2 if mx.cuda.is_available() else 1e-3
         for w_shape in [(8, 256), (1, 8, 256), (3, 8, 256)]:
